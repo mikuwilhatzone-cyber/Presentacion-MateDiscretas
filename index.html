@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lógica de Predicados | Matemáticas Discretas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body { 
+            font-family: 'Inter', sans-serif; 
+            /* Frutiger Aero Vibe: Cielos azules, cyan y toques de verde pasto */
+            background: 
+                radial-gradient(circle at 15% 50%, rgba(255, 255, 255, 0.5), transparent 40%),
+                linear-gradient(135deg, #e0f2fe 0%, #7dd3fc 40%, #bae6fd 60%, #d9f99d 100%);
+            background-attachment: fixed;
+            color: #0f172a; 
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        } 
+        
+        /* ✨ ELEMENTOS FLOTANTES FRUTIGER AERO ✨ */
+        .aero-floating-bg {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1; pointer-events: none; overflow: hidden;
+        }
+
+        /* Auroras difuminadas para llenar los lados */
+        .side-aurora {
+            position: absolute;
+            width: 40vw; height: 80vh;
+            filter: blur(90px);
+            opacity: 0.5;
+            animation: pulseAurora 15s infinite alternate ease-in-out;
+        }
+        .side-aurora.left {
+            top: 10%; left: -15vw;
+            background: radial-gradient(ellipse, rgba(125, 211, 252, 0.8), transparent 70%);
+        }
+        .side-aurora.right {
+            bottom: 0%; right: -15vw;
+            background: radial-gradient(ellipse, rgba(167, 243, 208, 0.7), transparent 70%);
+        }
+
+        /* Burbujas GIGANTES en las orillas */
+        .side-bubble-huge {
+            position: absolute;
+            border-radius: 50%;
+            background: linear-gradient(135deg, rgba(255,255,255,0.7) 0%, rgba(255,255,255,0.1) 100%);
+            border: 1px solid rgba(255,255,255,0.6);
+            box-shadow: inset 0 0 40px rgba(255,255,255,0.8), 0 15px 35px rgba(0,150,255,0.1);
+        }
+        
+        /* Burbujas originales pequeñitas */
+        .bubble {
+            position: absolute; bottom: -100px;
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9), rgba(255,255,255,0.1));
+            border: 1px solid rgba(255,255,255,0.6);
+            border-radius: 50%;
+            box-shadow: inset 0 -3px 5px rgba(0,150,255,0.2), 0 5px 10px rgba(0,0,0,0.1);
+            animation: floatUp linear infinite;
+        }
+        
+        /* Esferas de cristal de colores */
+        .aero-orb {
+            position: absolute; bottom: -150px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.9), rgba(125, 211, 252, 0.4) 40%, rgba(2, 132, 199, 0.1) 80%);
+            box-shadow: inset 0 -3px 10px rgba(0, 150, 255, 0.3), 0 8px 20px rgba(0,150,255,0.1);
+            animation: floatUp linear infinite;
+        }
+        .aero-orb.green {
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.9), rgba(217, 249, 157, 0.5) 40%, rgba(21, 128, 61, 0.1) 80%);
+            box-shadow: inset 0 -3px 10px rgba(34, 197, 94, 0.3), 0 8px 20px rgba(34,197,94,0.1);
+        }
+
+        /* Hojas y figuritas flotantes */
+        .aero-icon {
+            position: absolute; bottom: -100px;
+            color: rgba(132, 204, 22, 0.6);
+            filter: drop-shadow(0 5px 5px rgba(0,0,0,0.1));
+            animation: floatUpSway linear infinite;
+        }
+
+        /* Animaciones */
+        @keyframes floatUp {
+            0% { transform: translateY(0) translateX(0) scale(0.8); opacity: 0; }
+            10% { opacity: 1; }
+            50% { transform: translateY(-50vh) translateX(20px) scale(1); }
+            100% { transform: translateY(-110vh) translateX(-20px) scale(1.2); opacity: 0; }
+        }
+
+        @keyframes floatUpSway {
+            0% { transform: translateY(0) rotate(-15deg) scale(0.8); opacity: 0; }
+            10% { opacity: 0.8; }
+            50% { transform: translateY(-50vh) rotate(20deg) scale(1.1); }
+            100% { transform: translateY(-110vh) rotate(-25deg) scale(1.3); opacity: 0; }
+        }
+
+        @keyframes pulseAurora {
+            0% { transform: scale(1) translate(0, 0); opacity: 0.4; }
+            100% { transform: scale(1.2) translate(20px, -30px); opacity: 0.7; }
+        }
+
+        @keyframes floatSide {
+            0% { transform: translateY(0) rotate(0deg); }
+            100% { transform: translateY(30px) rotate(10deg); }
+        }
+        
+        /* La transición "nublada" */
+        .tab-content { display: none; animation: fadeInBlur 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+        .tab-content.active { display: block; }
+        @keyframes fadeInBlur {
+            from { opacity: 0; transform: translateY(15px); filter: blur(6px); }
+            to { opacity: 1; transform: translateY(0); filter: blur(0); }
+        }
+        .math-font { font-family: 'Cambria Math', 'Times New Roman', serif; letter-spacing: 0.05em; font-weight: bold; }
+        
+        /* ✨ ESTILOS FRUTIGER AERO (Glossy, Aqua, Bright) ✨ */
+        .glass-panel { 
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.5) 100%);
+            backdrop-filter: blur(16px); 
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 1); 
+            border-radius: 1.25rem; 
+            box-shadow: 
+                0 10px 30px rgba(0, 150, 255, 0.15),
+                inset 0 1px 0 rgba(255, 255, 255, 1),
+                inset 0 -2px 5px rgba(255, 255, 255, 0.6);
+            transition: all 0.3s ease;
+            color: #0f172a; 
+        }
+        .glass-panel:hover {
+            transform: translateY(-3px);
+            box-shadow: 
+                0 15px 35px rgba(0, 150, 255, 0.25),
+                inset 0 1px 0 rgba(255, 255, 255, 1);
+        }
+
+        /* Botones Jugosos y Brillantes (Glossy Buttons) */
+        .aero-btn {
+            background: linear-gradient(180deg, #4facfe 0%, #00f2fe 100%);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 
+                inset 0 2px 4px rgba(255, 255, 255, 0.8), 
+                inset 0 -2px 4px rgba(0, 0, 0, 0.15),
+                0 4px 10px rgba(0, 150, 255, 0.3);
+            color: white !important;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+            border-radius: 9999px;
+            transition: all 0.2s;
+        }
+        .aero-btn:hover {
+            background: linear-gradient(180deg, #60b4fe 0%, #15f5fe 100%);
+            transform: scale(1.03);
+        }
+        .aero-btn-outline {
+            background: rgba(255, 255, 255, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            color: #0284c7 !important;
+            border-radius: 9999px;
+            box-shadow: inset 0 1px 2px rgba(255,255,255,0.9);
+            transition: all 0.2s;
+            font-weight: 600;
+        }
+        .aero-btn-outline:hover {
+            background: rgba(255, 255, 255, 0.9);
+            color: #0369a1 !important;
+        }
+
+        /* Título Principal Aero */
+        .title-aero {
+            background: linear-gradient(to bottom, #0284c7, #1d4ed8);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent !important;
+            filter: drop-shadow(0px 2px 1px rgba(255,255,255,0.8));
+        }
+
+        /* 🔥 TRUCO MÁGICO: Corrección de contrastes para legibilidad 🔥 */
+        h2, h3, .text-white { color: #0c4a6e !important; text-shadow: 0 1px 1px rgba(255,255,255,0.9); font-weight: bold; }
+        .text-slate-300, .text-slate-400 { color: #1e293b !important; font-weight: 500; }
+        .text-slate-500 { color: #334155 !important; }
+        
+        /* Cajas internas (como códigos o fórmulas) */
+        .bg-slate-800, .bg-slate-900, .bg-slate-700 { 
+            background: linear-gradient(180deg, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.6) 100%) !important; 
+            border: 1px solid rgba(255,255,255,1) !important; 
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.05), 0 2px 4px rgba(0,150,255,0.1) !important; 
+            color: #0f172a !important;
+        }
+        select, input { background: rgba(255,255,255,0.9) !important; color: #0f172a !important; font-weight: 600; border: 1px solid #7dd3fc !important; }
+        
+        /* Colores más oscuros y legibles para resaltar texto y fórmulas */
+        .text-cyan-400, .text-cyan-300 { color: #0284c7 !important; font-weight: 700; } 
+        .text-blue-300 { color: #1d4ed8 !important; font-weight: 700; } 
+        .text-purple-400, .text-purple-300, .text-purple-600 { color: #6d28d9 !important; font-weight: 700; } 
+        .text-emerald-400, .text-emerald-300, .text-emerald-600 { color: #047857 !important; font-weight: 700; } 
+        .text-pink-400, .text-pink-300 { color: #be185d !important; font-weight: 700; } 
+        .text-green-300, .text-green-400 { color: #15803d !important; font-weight: 700; } 
+        .text-yellow-400, .text-yellow-300 { color: #b45309 !important; font-weight: 700; } 
+        .text-red-400, .text-red-500 { color: #b91c1c !important; font-weight: 700; }
+
+        /* Scrollbar limpio */
+        ::-webkit-scrollbar { width: 10px; }
+        ::-webkit-scrollbar-track { background: rgba(255,255,255,0.3); border-radius: 5px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.8); border: 1px solid rgba(0,0,0,0.1); border-radius: 5px; }
+        ::-webkit-scrollbar-thumb:hover { background: #4facfe; }
+        
+        /* Reproductor Flotante Principal */
+        .music-player-btn {
+            position: fixed; bottom: 20px; right: 20px; z-index: 100;
+        }
+
+        /* ✨ EL DISCO FRUTIGER AERO (CD/Vinyl) ✨ */
+        .cd-wrapper {
+            position: fixed;
+            bottom: 85px; /* Justo arriba del botón */
+            right: 15px;
+            z-index: 99;
+            opacity: 0;
+            transform: translateY(20px) scale(0.5);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); /* Animación tipo rebote */
+            pointer-events: none;
+        }
+        .cd-wrapper.visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+        .aero-cd {
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            /* Efecto arcoíris brillante típico de los CDs de los 2000s */
+            background: conic-gradient(from 0deg, #e0f2fe, #bae6fd, #e0e7ff, #fbcfe8, #a7f3d0, #e0f2fe);
+            border: 2px solid rgba(255,255,255,0.9);
+            box-shadow: 0 5px 15px rgba(0, 150, 255, 0.3), inset 0 0 10px rgba(255,255,255,1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+        /* El reflejo de cristal del CD */
+        .aero-cd::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 50%;
+            background: linear-gradient(180deg, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0) 100%);
+            border-radius: 50% 50% 0 0;
+            z-index: 1;
+        }
+        /* El hoyito del centro */
+        .aero-cd-hole {
+            width: 14px;
+            height: 14px;
+            background: radial-gradient(circle, transparent 40%, rgba(255,255,255,0.9) 50%, #e2e8f0 100%);
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.8);
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.2), 0 0 5px rgba(255,255,255,0.8);
+            z-index: 2;
+        }
+        /* Animación de giro */
+        .cd-wrapper.visible .aero-cd {
+            animation: spinCD 2.5s linear infinite;
+        }
+        @keyframes spinCD {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Notas musicales flotando del CD */
+        .music-note {
+            position: absolute;
+            color: #0284c7;
+            font-size: 1.2rem;
+            opacity: 0;
+            z-index: 98;
+            filter: drop-shadow(0 2px 2px rgba(255,255,255,0.8));
+        }
+        .cd-wrapper.visible .music-note.n1 { animation: floatNote 2s ease-in infinite 0.1s; }
+        .cd-wrapper.visible .music-note.n2 { animation: floatNote 2.5s ease-in infinite 1s; }
+
+        @keyframes floatNote {
+            0% { transform: translate(10px, 10px) scale(0.5); opacity: 0; }
+            20% { opacity: 1; }
+            100% { transform: translate(-30px, -60px) scale(1.2); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="flex flex-col">
+
+    <!-- Elementos Flotantes de Fondo Frutiger Aero (AHORA LLENANDO LOS LADOS) -->
+    <div class="aero-floating-bg">
+        
+        <!-- Auroras gigantes en los laterales -->
+        <div class="side-aurora left"></div>
+        <div class="side-aurora right"></div>
+
+        <!-- Burbujas GIGANTES estáticas/flotantes en los bordes -->
+        <div class="side-bubble-huge" style="top: 15%; left: -8vw; width: 300px; height: 300px; animation: floatSide 12s infinite alternate ease-in-out;"></div>
+        <div class="side-bubble-huge" style="top: 60%; right: -10vw; width: 400px; height: 400px; animation: floatSide 16s infinite alternate-reverse ease-in-out;"></div>
+
+        <!-- Íconos de fondo laterales gigantes difuminados -->
+        <i class="fa-solid fa-seedling aero-icon" style="top: 30%; left: 3vw; font-size: 15rem; color: rgba(255, 255, 255, 0.4); animation-duration: 20s;"></i>
+        <i class="fa-solid fa-network-wired aero-icon" style="bottom: 20%; right: 4vw; font-size: 12rem; color: rgba(255, 255, 255, 0.3); animation-duration: 15s; transform: rotate(-15deg);"></i>
+
+        <!-- Burbujas clásicas y esferas de cristal -->
+        <div class="bubble" style="left: 10%; width: 40px; height: 40px; animation-duration: 8s; animation-delay: 0s;"></div>
+        <div class="bubble" style="left: 35%; width: 50px; height: 50px; animation-duration: 10s; animation-delay: 1s;"></div>
+        <div class="bubble" style="left: 80%; width: 25px; height: 25px; animation-duration: 6s; animation-delay: 3s;"></div>
+        
+        <div class="aero-orb" style="left: 15%; width: 90px; height: 90px; animation-duration: 16s; animation-delay: 2s;"></div>
+        <div class="aero-orb green" style="left: 85%; width: 70px; height: 70px; animation-duration: 14s; animation-delay: 5s;"></div>
+        <div class="aero-orb" style="left: 55%; width: 120px; height: 120px; animation-duration: 20s; animation-delay: 1s; opacity: 0.5;"></div>
+        
+        <!-- Hojas y detallitos naturales / Emojis aero -->
+        <i class="fa-solid fa-leaf aero-icon" style="left: 25%; font-size: 3rem; color: rgba(132, 204, 22, 0.4); animation-duration: 11s; animation-delay: 4s;"></i>
+        <i class="fa-solid fa-leaf aero-icon" style="left: 70%; font-size: 2rem; color: rgba(16, 185, 129, 0.5); animation-duration: 13s; animation-delay: 2s;"></i>
+        <div class="aero-icon" style="left: 45%; font-size: 2.5rem; opacity: 0.6; animation-duration: 15s; animation-delay: 7s;">🐬</div>
+        <div class="aero-icon" style="left: 65%; font-size: 2rem; opacity: 0.7; animation-duration: 12s; animation-delay: 0.5s;">🫧</div>
+        <div class="aero-icon" style="left: 5%; font-size: 1.5rem; opacity: 0.5; animation-duration: 9s; animation-delay: 8s;">🍃</div>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-white/50 backdrop-blur-xl border-b border-white/80 py-6 px-4 sticky top-0 z-50 shadow-[0_4px_30px_rgba(0,150,255,0.15)] transition-all">
+        <div class="max-w-5xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-3xl font-bold title-aero">
+                    <i class="fa-solid fa-code-branch mr-2 text-cyan-600"></i>Lógica de Predicados
+                </h1>
+                <p class="text-slate-600 font-bold text-sm mt-1 tracking-wide">Matemáticas Discretas | Por: Edwin William (WilhelmHat)</p>
+            </div>
+            
+            <!-- Navigation Tabs -->
+            <nav class="hidden md:flex space-x-2 bg-white/50 p-1.5 rounded-full border border-white/90 shadow-inner">
+                <button onclick="openTab('conceptos')" class="tab-btn aero-btn active px-6 py-2 font-medium">Conceptos</button>
+                <button onclick="openTab('cuantificadores')" class="tab-btn aero-btn-outline px-6 py-2 font-medium">Cuantificadores</button>
+                <button onclick="openTab('ejemplos')" class="tab-btn aero-btn-outline px-6 py-2 font-medium">Ejemplos</button>
+                <button onclick="openTab('practica')" class="tab-btn aero-btn-outline px-6 py-2 font-medium border border-cyan-300">Práctica</button>
+            </nav>
+        </div>
+        <!-- Mobile Nav -->
+        <div class="md:hidden mt-3 flex overflow-x-auto space-x-2 pb-2 scrollbar-hide">
+            <button onclick="openTab('conceptos')" class="tab-btn active aero-btn px-5 py-2 text-sm whitespace-nowrap">Conceptos</button>
+            <button onclick="openTab('cuantificadores')" class="tab-btn aero-btn-outline px-5 py-2 text-sm whitespace-nowrap">Cuantificadores</button>
+            <button onclick="openTab('ejemplos')" class="tab-btn aero-btn-outline px-5 py-2 text-sm whitespace-nowrap">Ejemplos</button>
+            <button onclick="openTab('practica')" class="tab-btn aero-btn-outline px-5 py-2 text-sm whitespace-nowrap">Práctica</button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-5xl mx-auto w-full p-4 md:p-8">
+
+        <!-- TAB 1: Conceptos -->
+        <section id="conceptos" class="tab-content active">
+            <h2 class="text-3xl font-bold mb-6 text-white border-b border-cyan-200 pb-2">¿Qué es la Lógica de Predicados?</h2>
+            
+            <div class="grid md:grid-cols-2 gap-8">
+                <div class="glass-panel p-6 rounded-xl">
+                    <h3 class="text-xl font-semibold text-cyan-400 mb-3"><i class="fa-solid fa-brain mr-2"></i>El límite de la Lógica Proposicional</h3>
+                    <p class="text-slate-300 leading-relaxed mb-4">
+                        La lógica proposicional clásica (p, q, r) es genial, pero tiene un límite: no puede analizar el <i>interior</i> de las oraciones. 
+                        Por ejemplo, si decimos: <br>
+                        <span class="block bg-slate-800 p-2 rounded mt-2 text-center text-cyan-300">"Todos los estudiantes de sistemas programan"</span>
+                        En lógica proposicional, esto es solo una proposición <strong>p</strong>. No podemos deducir cosas sobre estudiantes individuales.
+                    </p>
+                </div>
+
+                <div class="glass-panel p-6 rounded-xl border-l-4 border-l-cyan-500">
+                    <h3 class="text-xl font-semibold text-cyan-400 mb-3"><i class="fa-solid fa-cube mr-2"></i>Entra el Predicado</h3>
+                    <p class="text-slate-300 leading-relaxed">
+                        La <strong>Lógica de Predicados</strong> (o de Primer Orden) resuelve esto dividiendo las oraciones en dos partes:
+                    </p>
+                    <ul class="list-disc list-inside mt-3 text-slate-300 space-y-2">
+                        <li><strong>Sujeto (Variable):</strong> De quién hablamos (ej. <span class="math-font text-yellow-300">x, y, z</span>).</li>
+                        <li><strong>Predicado:</strong> La propiedad o acción del sujeto (ej. <span class="math-font text-pink-400">P(x)</span> = "x programa").</li>
+                    </ul>
+                    <div class="mt-4 bg-slate-800 p-3 rounded text-center">
+                        <span class="math-font text-lg text-white">S(x) : "x es fan de Hatsune Miku"</span><br>
+                        <span class="text-sm text-slate-500">Si x = Wilhelm, S(Wilhelm) es Verdadero.</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-8 bg-blue-900/30 border border-blue-500/50 p-6 rounded-xl">
+                <h3 class="text-xl font-semibold text-blue-300 mb-2">Universo de Discurso (Dominio)</h3>
+                <p class="text-slate-300">Es el conjunto de todos los valores posibles que pueden tomar nuestras variables (x, y, z). Por ejemplo: "Todos los números enteros", "Todas las personas en esta clase", etc.</p>
+            </div>
+
+            <!-- NUEVO: Simulador Interactivo -->
+            <div class="mt-8 glass-panel p-6 rounded-xl border-t-4 border-t-pink-500">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-semibold text-pink-400"><i class="fa-solid fa-gamepad mr-2"></i>Mini-Simulador: Evaluador de Predicados</h3>
+                    <span class="bg-pink-500/20 text-pink-500 font-bold text-xs px-2 py-1 rounded animate-pulse font-mono">Run()</span>
+                </div>
+                <p class="text-slate-300 mb-4">Selecciona un elemento de nuestro universo (Dominio) y un predicado. Observa cómo cambia el valor de verdad dependiendo de a quién evalúes. ¡Ideal para entender cómo funcionan las variables reales!</p>
+                
+                <div class="grid md:grid-cols-3 gap-4 items-end bg-slate-800 p-4 rounded-lg">
+                    <div>
+                        <label class="block text-sm text-slate-500 mb-1">Sujeto (x)</label>
+                        <select id="eval-x" onchange="evaluarPredicado()" class="w-full bg-slate-900 text-white border border-slate-600 rounded p-2 focus:ring-pink-500 focus:border-pink-500 outline-none transition-all">
+                            <option value="" disabled selected>Elige un x...</option>
+                            <option value="estudiante">🧑‍💻 Estudiante de Sistemas</option>
+                            <option value="servidor">🖥️ Servidor de la Uni</option>
+                            <option value="cafe">☕ Vaso de café oscuro</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm text-slate-500 mb-1">Predicado P(x)</label>
+                        <select id="eval-p" onchange="evaluarPredicado()" class="w-full bg-slate-900 text-white border border-slate-600 rounded p-2 focus:ring-pink-500 focus:border-pink-500 outline-none transition-all">
+                            <option value="" disabled selected>Elige una propiedad...</option>
+                            <option value="logica">L(x): x domina la lógica (¡obvio!)</option>
+                            <option value="funciona3am">F(x): x funciona al 100% a las 3 AM</option>
+                            <option value="binario">B(x): x procesa en ceros y unos</option>
+                        </select>
+                    </div>
+                    <div class="bg-white border border-cyan-200 p-2 rounded text-center h-[42px] flex flex-col justify-center shadow-inner">
+                        <span id="eval-result" class="text-lg font-bold text-slate-400">...</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: Cuantificadores -->
+        <section id="cuantificadores" class="tab-content">
+            <h2 class="text-3xl font-bold mb-6 text-white border-b border-cyan-200 pb-2">Los Cuantificadores</h2>
+            <p class="text-lg text-slate-300 mb-8">Son símbolos que nos indican a <strong>cuántos</strong> elementos del universo se aplica un predicado.</p>
+
+            <div class="grid md:grid-cols-2 gap-8">
+                <!-- Universal -->
+                <div class="glass-panel p-6 rounded-xl border-t-4 border-t-purple-500 hover:transform hover:scale-105 transition-transform">
+                    <div class="text-center mb-4">
+                        <span class="text-6xl text-purple-600 math-font">&forall;</span>
+                        <h3 class="text-2xl font-bold text-white mt-2">Cuantificador Universal</h3>
+                        <p class="text-purple-600 font-mono mt-1 font-bold">"Para todo..."</p>
+                    </div>
+                    <p class="text-slate-300 text-center mb-4">Indica que la propiedad se cumple para <strong>TODOS</strong> los elementos del universo.</p>
+                    <div class="bg-slate-800 p-4 rounded-lg text-center">
+                        <p class="math-font text-2xl text-purple-600 mb-2">&forall;x P(x)</p>
+                        <p class="text-sm text-slate-500 font-bold">"Para todo x, se cumple P(x)"</p>
+                        <hr class="border-slate-300 my-2">
+                        <p class="text-sm text-slate-500 font-medium">Ej: "Todos los humanos son mortales"</p>
+                    </div>
+                </div>
+
+                <!-- Existencial -->
+                <div class="glass-panel p-6 rounded-xl border-t-4 border-t-emerald-500 hover:transform hover:scale-105 transition-transform">
+                    <div class="text-center mb-4">
+                        <span class="text-6xl text-emerald-600 math-font">&exist;</span>
+                        <h3 class="text-2xl font-bold text-white mt-2">Cuantificador Existencial</h3>
+                        <p class="text-emerald-600 font-mono mt-1 font-bold">"Existe al menos un..."</p>
+                    </div>
+                    <p class="text-slate-300 text-center mb-4">Indica que <strong>AL MENOS UN</strong> elemento del universo cumple la propiedad.</p>
+                    <div class="bg-slate-800 p-4 rounded-lg text-center">
+                        <p class="math-font text-2xl text-emerald-600 mb-2">&exist;x P(x)</p>
+                        <p class="text-sm text-slate-500 font-bold">"Existe un x tal que se cumple P(x)"</p>
+                        <hr class="border-slate-300 my-2">
+                        <p class="text-sm text-slate-500 font-medium">Ej: "Existe alguien que sabe tocar guitarra"</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-8 bg-white/70 border border-cyan-300 p-6 rounded-xl text-center shadow-lg">
+                <p class="text-slate-500 font-semibold">💡 <strong>Tip de Ingeniería:</strong> En programación, el Universal (&forall;) se parece mucho a un ciclo <code class="bg-slate-200 px-2 py-1 rounded text-pink-600 border border-slate-300">for</code> que verifica que todo sea true, y el Existencial (&exist;) a una búsqueda donde te detienes al encontrar el primero que sea <code class="bg-slate-200 px-2 py-1 rounded text-cyan-600 border border-slate-300">true</code>.</p>
+            </div>
+        </section>
+
+        <!-- TAB 3: Ejemplos -->
+        <section id="ejemplos" class="tab-content">
+            <h2 class="text-3xl font-bold mb-6 text-white border-b border-cyan-200 pb-2">Traductor Interactivo (Español a Lógica)</h2>
+            <p class="text-slate-300 mb-6">Haz clic en los pasos para ver cómo traducimos frases reales a fórmulas lógicas.</p>
+
+            <!-- Ejemplo 1 -->
+            <div class="glass-panel p-6 rounded-xl mb-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold text-cyan-600">Ejemplo 1: Constructor de Fórmulas</h3>
+                    <span class="bg-cyan-100 text-cyan-700 font-bold border border-cyan-300 text-xs px-2 py-1 rounded">Interactivo</span>
+                </div>
+                <p class="text-xl text-white bg-slate-800 p-4 rounded text-center font-serif">"Todo estudiante de sistemas sabe usar la terminal."</p>
+                <p class="text-sm text-slate-500 mt-2 mb-4 text-center font-mono font-bold">S(x): es estudiante de sistemas | T(x): sabe usar la terminal</p>
+                
+                <p class="text-slate-500 font-medium mb-2 text-center text-sm">Haz clic en los corchetes <strong class="text-pink-600">[ ? ]</strong> y selecciona el símbolo correcto para armar la fórmula.</p>
+                
+                <div class="bg-slate-800 p-6 rounded-lg border border-cyan-200 mb-4 flex flex-wrap justify-center gap-3 items-center min-h-[100px]" id="formula-builder">
+                    <!-- Cuantificador -->
+                    <button id="slot-0" onclick="selectSlot(this, 0)" class="builder-slot bg-white border-2 border-dashed border-cyan-400 text-cyan-600 hover:bg-slate-50 px-4 py-2 rounded-lg cursor-pointer text-2xl math-font transition-all font-bold shadow-inner">[ ? ]</button>
+                    <span class="text-3xl text-slate-800 math-font">x (</span>
+                    <span class="text-2xl text-blue-600 math-font font-bold">S(x)</span>
+                    
+                    <!-- Conector -->
+                    <button id="slot-1" onclick="selectSlot(this, 1)" class="builder-slot bg-white border-2 border-dashed border-cyan-400 text-cyan-600 hover:bg-slate-50 px-4 py-2 rounded-lg cursor-pointer text-2xl math-font transition-all font-bold shadow-inner">[ ? ]</button>
+                    
+                    <span class="text-2xl text-emerald-600 math-font font-bold">T(x)</span>
+                    <span class="text-3xl text-slate-800 math-font">)</span>
+                </div>
+
+                <!-- Caja de Herramientas (Toolbox) -->
+                <div class="flex justify-center gap-4 mb-4 opacity-50 pointer-events-none transition-opacity duration-300" id="symbol-toolbox">
+                    <button onclick="fillSlot('∀')" class="aero-btn text-white text-2xl math-font w-12 h-12 rounded-full shadow transition flex items-center justify-center font-bold">∀</button>
+                    <button onclick="fillSlot('∃')" class="aero-btn text-white text-2xl math-font w-12 h-12 rounded-full shadow transition flex items-center justify-center font-bold">∃</button>
+                    <button onclick="fillSlot('→')" class="aero-btn text-white text-2xl math-font w-12 h-12 rounded-full shadow transition flex items-center justify-center font-bold">→</button>
+                    <button onclick="fillSlot('∧')" class="aero-btn text-white text-2xl math-font w-12 h-12 rounded-full shadow transition flex items-center justify-center font-bold">∧</button>
+                </div>
+                
+                <div id="builder-feedback" class="text-center h-8 transition-all flex items-center justify-center font-semibold"></div>
+            </div>
+
+            <!-- Ejemplo 2 -->
+            <div class="glass-panel p-6 rounded-xl">
+                <h3 class="text-xl font-bold text-emerald-600 mb-4">Ejemplo 2: Conjunción Existencial</h3>
+                <p class="text-xl text-white bg-slate-800 p-4 rounded text-center font-serif">"Existe alguien en el gimnasio que cocina bien."</p>
+                
+                <div class="mt-6 flex flex-col md:flex-row gap-4 justify-center items-center">
+                    <button onclick="revealStep('ex2-1')" class="aero-btn-outline px-4 py-2 font-medium">Paso 1: Predicados</button>
+                    <span class="text-slate-400 font-bold text-2xl hidden md:block">&rarr;</span>
+                    <span class="text-slate-400 font-bold text-2xl md:hidden">&darr;</span>
+                    <button onclick="revealStep('ex2-2')" class="aero-btn-outline px-4 py-2 font-medium">Paso 2: Estructura</button>
+                    <span class="text-slate-400 font-bold text-2xl hidden md:block">&rarr;</span>
+                    <span class="text-slate-400 font-bold text-2xl md:hidden">&darr;</span>
+                    <button onclick="revealStep('ex2-3')" class="aero-btn px-4 py-2 font-bold">Resultado Final</button>
+                </div>
+
+                <div class="mt-6 space-y-3 min-h-[120px]">
+                    <div id="ex2-1" class="hidden animate-[fadeIn_0.5s_ease-out] bg-slate-800 p-3 rounded border-l-4 border-blue-500">
+                        <span class="math-font text-blue-600 font-bold">G(x):</span> "x está en el gimnasio"<br>
+                        <span class="math-font text-emerald-600 font-bold">C(x):</span> "x cocina bien"
+                    </div>
+                    <div id="ex2-2" class="hidden animate-[fadeIn_0.5s_ease-out] bg-slate-800 p-3 rounded border-l-4 border-purple-500">
+                        Como dice "Existe", usamos <span class="math-font font-bold text-xl text-slate-800">&exist;x</span>. A diferencia del Universal, para decir que alguien cumple ambas cosas usamos un AND lógico (conjunción) <span class="math-font font-bold text-xl text-slate-800">&and;</span>.
+                    </div>
+                    <div id="ex2-3" class="hidden animate-[fadeIn_0.5s_ease-out] bg-white p-4 rounded border-2 border-emerald-400 text-center shadow-inner">
+                        <span class="math-font text-3xl text-emerald-600">&exist;x ( G(x) &and; C(x) )</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: Ejercicios -->
+        <section id="practica" class="tab-content">
+            <div class="flex justify-between items-end mb-6 border-b border-cyan-200 pb-2">
+                <h2 class="text-3xl font-bold text-white">Zona de Práctica para la Clase</h2>
+                <span class="bg-red-100 text-red-600 border border-red-300 text-xs font-bold px-2 py-1 rounded animate-pulse shadow-sm">¡A participar!</span>
+            </div>
+            
+            <p class="text-slate-500 font-medium mb-6">Demuestren qué tanto pusieron atención a la expo de Wilhelm. Seleccionen la fórmula lógica correcta para cada oración.</p>
+
+            <!-- Ejercicio 1 -->
+            <div class="glass-panel p-6 rounded-xl mb-6 relative overflow-hidden" id="card-q1">
+                <div class="absolute top-0 left-0 w-2 h-full bg-cyan-400"></div>
+                <h3 class="text-lg font-semibold text-slate-500 mb-2">Pregunta 1</h3>
+                <p class="text-xl font-bold text-slate-800 mb-4">"Algunos estudiantes reprueban cálculo."</p>
+                <p class="text-sm text-slate-500 mb-4 font-mono font-bold">E(x) = x es estudiante | C(x) = x reprueba cálculo</p>
+                
+                <div class="space-y-3">
+                    <label class="flex items-center p-3 border border-slate-300 bg-white/60 rounded cursor-pointer hover:bg-white transition shadow-sm">
+                        <input type="radio" name="q1" value="wrong" class="mr-3 w-4 h-4 text-cyan-600 bg-white border-slate-400">
+                        <span class="math-font text-lg text-slate-800 font-bold">&forall;x ( E(x) &rarr; C(x) )</span>
+                    </label>
+                    <label class="flex items-center p-3 border border-slate-300 bg-white/60 rounded cursor-pointer hover:bg-white transition shadow-sm">
+                        <input type="radio" name="q1" value="correct" class="mr-3 w-4 h-4 text-cyan-600 bg-white border-slate-400">
+                        <span class="math-font text-lg text-slate-800 font-bold">&exist;x ( E(x) &and; C(x) )</span>
+                    </label>
+                    <label class="flex items-center p-3 border border-slate-300 bg-white/60 rounded cursor-pointer hover:bg-white transition shadow-sm">
+                        <input type="radio" name="q1" value="wrong2" class="mr-3 w-4 h-4 text-cyan-600 bg-white border-slate-400">
+                        <span class="math-font text-lg text-slate-800 font-bold">&exist;x ( E(x) &rarr; C(x) )</span>
+                    </label>
+                </div>
+                <button onclick="checkAnswer('q1')" class="mt-4 aero-btn font-bold py-2 px-6 rounded-full shadow">Verificar</button>
+                <div id="feedback-q1" class="mt-3 hidden p-3 rounded font-semibold border"></div>
+            </div>
+
+            <!-- Ejercicio 2 -->
+            <div class="glass-panel p-6 rounded-xl mb-6 relative overflow-hidden" id="card-q2">
+                <div class="absolute top-0 left-0 w-2 h-full bg-purple-500"></div>
+                <h3 class="text-lg font-semibold text-slate-500 mb-2">Pregunta 2</h3>
+                <p class="text-xl font-bold text-slate-800 mb-4">"Nadie en el equipo de desarrollo usa Windows." (Todos no usan)</p>
+                <p class="text-sm text-slate-500 mb-4 font-mono font-bold">D(x) = x es desarrollador | W(x) = x usa Windows</p>
+                
+                <div class="space-y-3">
+                    <label class="flex items-center p-3 border border-slate-300 bg-white/60 rounded cursor-pointer hover:bg-white transition shadow-sm">
+                        <input type="radio" name="q2" value="wrong" class="mr-3 w-4 h-4 text-purple-600 bg-white border-slate-400">
+                        <span class="math-font text-lg text-slate-800 font-bold">&exist;x ( D(x) &and; &not;W(x) )</span>
+                    </label>
+                    <label class="flex items-center p-3 border border-slate-300 bg-white/60 rounded cursor-pointer hover:bg-white transition shadow-sm">
+                        <input type="radio" name="q2" value="wrong2" class="mr-3 w-4 h-4 text-purple-600 bg-white border-slate-400">
+                        <span class="math-font text-lg text-slate-800 font-bold">&not;&exist;x ( D(x) &rarr; W(x) )</span>
+                    </label>
+                    <label class="flex items-center p-3 border border-slate-300 bg-white/60 rounded cursor-pointer hover:bg-white transition shadow-sm">
+                        <input type="radio" name="q2" value="correct" class="mr-3 w-4 h-4 text-purple-600 bg-white border-slate-400">
+                        <span class="math-font text-lg text-slate-800 font-bold">&forall;x ( D(x) &rarr; &not;W(x) )</span>
+                    </label>
+                </div>
+                <button onclick="checkAnswer('q2')" class="mt-4 aero-btn font-bold py-2 px-6 rounded-full shadow">Verificar</button>
+                <div id="feedback-q2" class="mt-3 hidden p-3 rounded font-semibold border"></div>
+            </div>
+
+            <!-- Score / Congrats -->
+            <div id="congrats" class="hidden text-center py-8">
+                <i class="fa-solid fa-trophy text-5xl text-yellow-500 mb-4 drop-shadow-[0_0_15px_rgba(250,204,21,0.5)]"></i>
+                <h3 class="text-2xl font-bold text-slate-800">¡Excelente!</h3>
+                <p class="text-slate-600 font-medium">Ya están listos para el examen de discretas. 😎</p>
+            </div>
+
+        </section>
+
+    </main>
+    
+    <!-- Contenedor oculto para inyectar YouTube -->
+    <div id="yt-player-container" class="hidden"></div>
+
+    <!-- EL DISCO FRUTIGER AERO FLOTANTE (Invisible hasta que suena la música) -->
+    <div class="cd-wrapper" id="music-cd">
+        <i class="fa-solid fa-music music-note n1"></i>
+        <i class="fa-solid fa-music music-note n2"></i>
+        <div class="aero-cd">
+            <div class="aero-cd-hole"></div>
+        </div>
+    </div>
+
+    <!-- Reproductor de Música Flotante Principal -->
+    <button id="music-btn" onclick="toggleMusic()" class="music-player-btn aero-btn w-14 h-14 rounded-full flex items-center justify-center text-xl shadow-lg hover:scale-110 transition-transform">
+        <i id="music-icon" class="fa-solid fa-music"></i>
+    </button>
+
+    <!-- Footer -->
+    <footer class="bg-white/40 backdrop-blur-md border-t border-white/60 py-4 text-center mt-auto">
+        <p class="text-slate-600 font-semibold text-sm drop-shadow-sm">Desarrollado para exposición académica por Edwin William Osorio Gregorio.</p>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // Tab Navigation Logic
+        function openTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('aero-btn');
+                btn.classList.add('aero-btn-outline');
+            });
+
+            document.getElementById(tabId).classList.add('active');
+            
+            const activeBtns = document.querySelectorAll(`button[onclick="openTab('${tabId}')"]`);
+            activeBtns.forEach(btn => {
+                btn.classList.remove('aero-btn-outline');
+                btn.classList.add('aero-btn');
+            });
+        }
+
+        // Logic to reveal example steps sequentially
+        function revealStep(stepId) {
+            const el = document.getElementById(stepId);
+            el.classList.remove('hidden');
+        }
+
+        // --- LÓGICA DEL SIMULADOR DE PREDICADOS ---
+        function evaluarPredicado() {
+            const sujeto = document.getElementById('eval-x').value;
+            const predicado = document.getElementById('eval-p').value;
+            const resultEl = document.getElementById('eval-result');
+            
+            const db = {
+                'estudiante': { 'logica': true, 'funciona3am': false, 'binario': false }, 
+                'servidor': { 'logica': true, 'funciona3am': false, 'binario': true }, 
+                'cafe': { 'logica': false, 'funciona3am': true, 'binario': false } 
+            };
+
+            if(!sujeto || !predicado) return;
+
+            const esVerdadero = db[sujeto][predicado];
+            
+            resultEl.classList.remove('animate-[fadeIn_0.3s_ease-out]');
+            void resultEl.offsetWidth; 
+            
+            if(esVerdadero) {
+                resultEl.innerHTML = 'Verdad (True) <i class="fa-solid fa-check text-emerald-500 ml-1"></i>';
+                resultEl.className = 'text-lg font-bold text-emerald-600 animate-[fadeIn_0.3s_ease-out] drop-shadow-sm';
+            } else {
+                resultEl.innerHTML = 'Falso (False) <i class="fa-solid fa-xmark text-red-500 ml-1"></i>';
+                resultEl.className = 'text-lg font-bold text-red-600 animate-[fadeIn_0.3s_ease-out] drop-shadow-sm';
+            }
+        }
+
+        // --- LÓGICA DEL CONSTRUCTOR DE FÓRMULAS ---
+        let activeSlot = null;
+        let formulaState = { 0: null, 1: null };
+
+        function selectSlot(element, slotIndex) {
+            document.querySelectorAll('.builder-slot').forEach(el => {
+                if(el.innerText === '[ ? ]') {
+                    el.classList.remove('border-pink-500', 'bg-pink-50', 'text-pink-600');
+                    el.classList.add('border-cyan-400', 'bg-white', 'text-cyan-600');
+                }
+            });
+            
+            element.classList.remove('border-cyan-400', 'bg-white', 'text-cyan-600');
+            element.classList.add('border-pink-500', 'bg-pink-50', 'text-pink-600');
+            
+            activeSlot = { el: element, index: slotIndex };
+            
+            const toolbox = document.getElementById('symbol-toolbox');
+            toolbox.classList.remove('opacity-50', 'pointer-events-none');
+        }
+
+        function fillSlot(symbol) {
+            if(!activeSlot) return;
+            
+            activeSlot.el.innerText = symbol;
+            activeSlot.el.classList.remove('border-dashed', 'text-pink-600', 'border-pink-500', 'bg-pink-50');
+            activeSlot.el.classList.add('border-solid', 'text-white', 'aero-btn');
+            
+            formulaState[activeSlot.index] = symbol;
+            
+            document.getElementById('symbol-toolbox').classList.add('opacity-50', 'pointer-events-none');
+            activeSlot = null;
+            
+            verificarFormula();
+        }
+
+        function verificarFormula() {
+            const feedback = document.getElementById('builder-feedback');
+            
+            if(formulaState[0] && formulaState[1]) {
+                if(formulaState[0] === '∀' && formulaState[1] === '→') {
+                    feedback.innerHTML = '<span class="bg-emerald-100 border border-emerald-300 text-emerald-700 px-4 py-1 rounded shadow-sm"><i class="fa-solid fa-check-circle mr-2"></i>¡Uf, perfección! Fórmula correcta, inge.</span>';
+                    feedback.classList.add('animate-bounce');
+                } else {
+                    feedback.innerHTML = '<span class="bg-red-100 border border-red-300 text-red-700 px-4 py-1 rounded shadow-sm"><i class="fa-solid fa-xmark-circle mr-2"></i>Algo anda mal. Recuerda la regla: "Todo" lleva implicación.</span>';
+                    feedback.classList.remove('animate-bounce');
+                }
+            }
+        }
+
+        // --- LÓGICA DE EJERCICIOS ---
+        let correctAnswers = 0;
+
+        const explicaciones = {
+            'q1': {
+                'correct': '¡Correcto, inge! Usamos ∃ porque dice "Algunos", y ∧ (AND) porque esa misma persona debe cumplir ambas cosas al mismo tiempo: ser estudiante Y reprobar cálculo.',
+                'wrong': 'Falso, bro. Estás usando ∀ (Para todo), lo que significa "TODOS los estudiantes reprueban", pero la frase dice solo "Algunos".',
+                'wrong2': 'Falso. Usar → con ∃ es una trampa clásica. Literalmente significaría "Existe alguien que, si fuera estudiante, reprobaría", lo cual ni siquiera asegura que de verdad sea estudiante.'
+            },
+            'q2': {
+                'correct': '¡Eso es todo! "Nadie" se traduce como un Universal Negativo: "Para TODO desarrollador, entonces NO (¬) usa Windows".',
+                'wrong': 'Falso. Esa fórmula significa "Existe al menos un desarrollador que no usa Windows". Habla de una sola persona, pero la frase dice que *ninguno* lo hace.',
+                'wrong2': 'Falso, casi le atinas a la idea pero la sintaxis está rara. Para decir "Ningún A es B", la estructura sagrada en discretas es ∀x (A(x) → ¬B(x)).'
+            }
+        };
+
+        function checkAnswer(questionId) {
+            const options = document.getElementsByName(questionId);
+            let selectedValue = null;
+            
+            for (const option of options) {
+                if (option.checked) {
+                    selectedValue = option.value;
+                    break;
+                }
+            }
+
+            const feedbackEl = document.getElementById(`feedback-${questionId}`);
+            feedbackEl.classList.remove('hidden', 'bg-red-100', 'border-red-300', 'text-red-700', 'bg-emerald-100', 'border-emerald-300', 'text-emerald-700', 'bg-yellow-100', 'border-yellow-300', 'text-yellow-700');
+
+            if (!selectedValue) {
+                feedbackEl.classList.add('bg-yellow-100', 'border-yellow-300', 'text-yellow-700');
+                feedbackEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-2"></i> Selecciona una respuesta primero bro.';
+                return;
+            }
+
+            const feedbackTexto = explicaciones[questionId][selectedValue];
+
+            if (selectedValue === 'correct') {
+                feedbackEl.classList.add('bg-emerald-100', 'border-emerald-300', 'text-emerald-700');
+                feedbackEl.innerHTML = `<i class="fa-solid fa-check-circle mr-2"></i> ${feedbackTexto} 💻`;
+                
+                for (const option of options) option.disabled = true;
+                event.target.disabled = true;
+                event.target.classList.add('opacity-50', 'cursor-not-allowed');
+                
+                correctAnswers++;
+                if(correctAnswers === 2) {
+                    setTimeout(() => {
+                        document.getElementById('congrats').classList.remove('hidden');
+                        document.getElementById('congrats').classList.add('animate-[fadeIn_1s_ease-out]');
+                    }, 500);
+                }
+            } else {
+                feedbackEl.classList.add('bg-red-100', 'border-red-300', 'text-red-700');
+                feedbackEl.innerHTML = `<i class="fa-solid fa-xmark-circle mr-2"></i> ${feedbackTexto}`;
+            }
+        }
+
+        // --- LÓGICA DE LA MÚSICA FRUTIGER AERO (YOUTUBE INVISIBLE) ---
+        let isPlaying = false;
+
+        function toggleMusic() {
+            const icon = document.getElementById('music-icon');
+            const ytContainer = document.getElementById('yt-player-container');
+            const cdPlayer = document.getElementById('music-cd'); // El disco que agregamos
+            
+            if (isPlaying) {
+                // Vaciamos el contenedor para apagar la música
+                ytContainer.innerHTML = '';
+                icon.className = 'fa-solid fa-music'; // Ícono normal
+                cdPlayer.classList.remove('visible'); // Ocultamos el CD
+            } else {
+                // Inyectamos el video de YouTube que pediste. Se oculta y reproduce solito.
+                ytContainer.innerHTML = `<iframe width="10" height="10" src="https://www.youtube.com/embed/xsdWibwQdZE?autoplay=1&loop=1&playlist=xsdWibwQdZE" frameborder="0" allow="autoplay"></iframe>`;
+                icon.className = 'fa-solid fa-pause fa-beat-fade'; 
+                cdPlayer.classList.add('visible'); // Hacemos pop-out del CD
+            }
+            isPlaying = !isPlaying;
+        }
+    </script>
+</body>
+</html>
